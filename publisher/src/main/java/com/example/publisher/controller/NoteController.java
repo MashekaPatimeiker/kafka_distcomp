@@ -89,7 +89,6 @@ public class NoteController {
         noteRepository.deleteById(id);
         cacheService.evict(CACHE_KEY_PREFIX + id);
 
-        // Отправляем событие удаления в Kafka
         NoteMessage message = new NoteMessage();
         message.setNoteId(id);
         message.setState("DELETED");

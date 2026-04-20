@@ -62,7 +62,6 @@ public class MarkerController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteMarker(@PathVariable Long id) {
-        // Проверяем существование перед удалением
         if (!markerRepository.existsById(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Marker not found");
         }

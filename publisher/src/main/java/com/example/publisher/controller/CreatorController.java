@@ -39,18 +39,15 @@ public class CreatorController {
 
     @GetMapping("/{id}")
     public Creator getCreator(@PathVariable Long id) {
-        // Проверяем кэш
         String cacheKey = CACHE_KEY_PREFIX + id;
         Creator cached = (Creator) cacheService.get(cacheKey);
         if (cached != null) {
             return cached;
         }
 
-        // Если нет в кэше - ищем в БД
         Creator creator = creatorRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        // Сохраняем в кэш
         cacheService.put(cacheKey, creator);
         return creator;
     }
@@ -63,7 +60,6 @@ public class CreatorController {
         creator.setId(id);
         Creator updated = creatorRepository.save(creator);
 
-        // Обновляем кэш
         cacheService.put(CACHE_KEY_PREFIX + id, updated);
         return updated;
     }
@@ -72,7 +68,6 @@ public class CreatorController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCreator(@PathVariable Long id) {
         creatorRepository.deleteById(id);
-        // Удаляем из кэша
         cacheService.evict(CACHE_KEY_PREFIX + id);
     }
 }

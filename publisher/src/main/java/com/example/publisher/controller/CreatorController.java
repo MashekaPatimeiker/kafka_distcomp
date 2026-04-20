@@ -2,6 +2,7 @@ package com.example.publisher.controller;
 
 import com.example.publisher.entity.Creator;
 import com.example.publisher.repository.CreatorRepository;
+import com.example.publisher.service.CacheService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -15,13 +16,20 @@ public class CreatorController {
     @Autowired
     private CreatorRepository creatorRepository;
 
+    @Autowired
+    private CacheService cacheService;
+
+    private static final String CACHE_KEY_PREFIX = "creator:";
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Creator createCreator(@Valid @RequestBody Creator creator) {
         if (creatorRepository.findByLogin(creator.getLogin()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Login already exists");
         }
-        return creatorRepository.save(creator);
+        Creator saved = creatorRepository.save(creator);
+        cacheService.put(CACHE_KEY_PREFIX + saved.getId(), saved);
+        return saved;
     }
 
     @GetMapping
@@ -30,38 +38,41 @@ public class CreatorController {
     }
 
     @GetMapping("/{id}")
-    public Creator getCreator(@PathVariable String id) {
-        try {
-            Long longId = Long.parseLong(id);
-            return creatorRepository.findById(longId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        } catch (NumberFormatException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID format");
+    public Creator getCreator(@PathVariable Long id) {
+        // Проверяем кэш
+        String cacheKey = CACHE_KEY_PREFIX + id;
+        Creator cached = (Creator) cacheService.get(cacheKey);
+        if (cached != null) {
+            return cached;
         }
+
+        // Если нет в кэше - ищем в БД
+        Creator creator = creatorRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        // Сохраняем в кэш
+        cacheService.put(cacheKey, creator);
+        return creator;
     }
 
     @PutMapping("/{id}")
-    public Creator updateCreator(@PathVariable String id, @Valid @RequestBody Creator creator) {
-        try {
-            Long longId = Long.parseLong(id);
-            if (!creatorRepository.existsById(longId)) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-            }
-            creator.setId(longId);
-            return creatorRepository.save(creator);
-        } catch (NumberFormatException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID format");
+    public Creator updateCreator(@PathVariable Long id, @Valid @RequestBody Creator creator) {
+        if (!creatorRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        creator.setId(id);
+        Creator updated = creatorRepository.save(creator);
+
+        // Обновляем кэш
+        cacheService.put(CACHE_KEY_PREFIX + id, updated);
+        return updated;
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteCreator(@PathVariable String id) {
-        try {
-            Long longId = Long.parseLong(id);
-            creatorRepository.deleteById(longId);
-        } catch (NumberFormatException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID format");
-        }
+    public void deleteCreator(@PathVariable Long id) {
+        creatorRepository.deleteById(id);
+        // Удаляем из кэша
+        cacheService.evict(CACHE_KEY_PREFIX + id);
     }
 }

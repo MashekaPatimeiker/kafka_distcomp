@@ -25,7 +25,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Autowired
     private CustomUserDetailsService userDetailsService;
 
-    // Список публичных endpoints
     private static final List<String> PUBLIC_ENDPOINTS = Arrays.asList(
             "/api/v2.0/creators",
             "/api/v2.0/login"
@@ -40,7 +39,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
         String method = request.getMethod();
 
-        // Проверяем, является ли запрос публичным
         boolean isPublicEndpoint = false;
         for (String publicEndpoint : PUBLIC_ENDPOINTS) {
             if (path.equals(publicEndpoint) && method.equals("POST")) {
@@ -49,13 +47,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
-        // Для публичных endpoints - просто пропускаем без аутентификации
         if (isPublicEndpoint) {
             chain.doFilter(request, response);
             return;
         }
 
-        // Для защищенных endpoints - проверяем токен
         String token = extractToken(request);
         if (token != null && tokenProvider.validateToken(token)) {
             String login = tokenProvider.getLoginFromToken(token);
@@ -66,8 +62,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.getContext().setAuthentication(auth);
             chain.doFilter(request, response);
         } else {
-            // Если токен отсутствует или невалидный - не устанавливаем аутентификацию
-            // и не блокируем запрос, пусть дальше обрабатывается
             chain.doFilter(request, response);
         }
     }

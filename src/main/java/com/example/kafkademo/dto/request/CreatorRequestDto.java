@@ -19,10 +19,10 @@ public class CreatorRequestDto {
     @Size(min = 6, max = 100)
     private String password;
 
-    @JsonProperty("firstname")  // Поддержка JSON поля "firstname"
+    @JsonProperty("firstname")
     private String firstName;
 
-    @JsonProperty("lastname")   // Поддержка JSON поля "lastname"
+    @JsonProperty("lastname")
     private String lastName;
 
     private String role;
